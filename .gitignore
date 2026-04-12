@@ -1,0 +1,17 @@
+# .metadata
+# *.project
+# *.S
+# *.cproject
+# *.elf
+# *.launch
+# Makefile
+# .settings
+# *.common
+# *.ld
+.metadata
+.project
+common/*
+cup_timer/*
+!*.c
+!*.h
+*.pdf
