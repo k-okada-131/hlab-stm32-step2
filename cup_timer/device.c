@@ -21,8 +21,8 @@
 /* 32ビットレジスタアクセスマクロ */
 #define REG(addr)  (*(volatile unsigned long *)(addr))
 
-/* 16ビットレジスタアクセスマクロ */
-#define REG16(addr) (*(volatile unsigned short *)(addr))
+/* LED 状態保持変数: bit0=LED1, bit1=LED2, bit2=LED3, bit3=LED4 (1=ON, 0=OFF) */
+static unsigned char led_state = 0;
 
 /*
  * ピン番号定義
@@ -124,6 +124,7 @@ void init_led(void)
  * set_led: LED出力関数
  * led ビットマスク: bit0=LED1, bit1=LED2, bit2=LED3, bit3=LED4 (1=ON, 0=OFF)
  * LEDはアクティブLow（外部プルアップ）: ON=GPIO LOW, OFF=GPIO HIGH
+ * led_state に現在の状態を保持する
  */
 void set_led(unsigned char led)
 {
@@ -135,19 +136,18 @@ void set_led(unsigned char led)
     if (led & 0x08) odr &= ~(1UL << LED4_PIN); else odr |= (1UL << LED4_PIN);
 
     REG(TADR_GPIOA_BASE + TOFF_GPIO_ODR) = odr;
+    led_state = led;
 }
 
 /*
  * set_led1_state: LED1 個別ON/OFF
- * state = ON : BSRRH に bit8 を書くことで GPIO LOW（LED点灯）
- * state = OFF: BSRRL に bit8 を書くことで GPIO HIGH（LED消灯）
  */
 void set_led1_state(unsigned char state)
 {
     if (state == ON)
-        REG16(TADR_GPIOA_BASE + TOFF_GPIO_BSRRH) = (1 << LED1_PIN);
+        set_led(led_state | 0x01);
     else
-        REG16(TADR_GPIOA_BASE + TOFF_GPIO_BSRRL) = (1 << LED1_PIN);
+        set_led(led_state & ~0x01);
 }
 
 /*
@@ -156,9 +156,9 @@ void set_led1_state(unsigned char state)
 void set_led2_state(unsigned char state)
 {
     if (state == ON)
-        REG16(TADR_GPIOA_BASE + TOFF_GPIO_BSRRH) = (1 << LED2_PIN);
+        set_led(led_state | 0x02);
     else
-        REG16(TADR_GPIOA_BASE + TOFF_GPIO_BSRRL) = (1 << LED2_PIN);
+        set_led(led_state & ~0x02);
 }
 
 /*
@@ -167,9 +167,9 @@ void set_led2_state(unsigned char state)
 void set_led4_state(unsigned char state)
 {
     if (state == ON)
-        REG16(TADR_GPIOA_BASE + TOFF_GPIO_BSRRH) = (1 << LED4_PIN);
+        set_led(led_state | 0x08);
     else
-        REG16(TADR_GPIOA_BASE + TOFF_GPIO_BSRRL) = (1 << LED4_PIN);
+        set_led(led_state & ~0x08);
 }
 
 /*
