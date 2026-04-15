@@ -109,25 +109,26 @@ void init_led(void)
                 (0x3UL << (LED3_PIN*2)) | (0x3UL << (LED4_PIN*2)));
     REG(TADR_GPIOA_BASE + TOFF_GPIO_PUPDR) = tmpreg;
 
-    /* 全 LED を消灯に初期化（アクティブLow: GPIO HIGH = LED OFF） */
-    REG(TADR_GPIOA_BASE + TOFF_GPIO_ODR) |= ((1UL << LED1_PIN) | (1UL << LED2_PIN) |
-                                              (1UL << LED3_PIN) | (1UL << LED4_PIN));
+    /* 全 LED を消灯に初期化（インバータ経由: GPIO Low → インバータ → High → LED OFF） */
+    REG(TADR_GPIOA_BASE + TOFF_GPIO_ODR) &= ~((1UL << LED1_PIN) | (1UL << LED2_PIN) |
+                                               (1UL << LED3_PIN) | (1UL << LED4_PIN));
 }
 
 /*
  * set_led: LED出力関数
  * led ビットマスク: bit0=LED1, bit1=LED2, bit2=LED3, bit3=LED4 (1=ON, 0=OFF)
- * LEDはアクティブLow（外部プルアップ）: ON=GPIO LOW, OFF=GPIO HIGH
+ * シュミットトリガインバータ経由: GPIO High → インバータ → Low → LED ON
+ *                                 GPIO Low  → インバータ → High → LED OFF
  * led_state に現在の状態を保持する
  */
 void set_led(unsigned char led)
 {
     unsigned long odr = REG(TADR_GPIOA_BASE + TOFF_GPIO_ODR);
 
-    if (led & 0x01) odr &= ~(1UL << LED1_PIN); else odr |= (1UL << LED1_PIN);
-    if (led & 0x02) odr &= ~(1UL << LED2_PIN); else odr |= (1UL << LED2_PIN);
-    if (led & 0x04) odr &= ~(1UL << LED3_PIN); else odr |= (1UL << LED3_PIN);
-    if (led & 0x08) odr &= ~(1UL << LED4_PIN); else odr |= (1UL << LED4_PIN);
+    if (led & 0x01) odr |= (1UL << LED1_PIN); else odr &= ~(1UL << LED1_PIN);
+    if (led & 0x02) odr |= (1UL << LED2_PIN); else odr &= ~(1UL << LED2_PIN);
+    if (led & 0x04) odr |= (1UL << LED3_PIN); else odr &= ~(1UL << LED3_PIN);
+    if (led & 0x08) odr |= (1UL << LED4_PIN); else odr &= ~(1UL << LED4_PIN);
 
     REG(TADR_GPIOA_BASE + TOFF_GPIO_ODR) = odr;
     led_state = led;
