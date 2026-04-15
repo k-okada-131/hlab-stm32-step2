@@ -54,11 +54,10 @@ static unsigned char led_state = 0;
 
 /*
  * init_interrupt: 割込み初期化関数
- * TIM4 および EXTI15_10 の NVIC を設定し，グローバル割込みを許可する
+ * TIM4 の NVIC を設定し，グローバル割込みを許可する
  *
  * NVIC 設定:
- *   TIM4      : INTNO_TIM4 = 30, ISER[0] bit 30
- *   EXTI15_10 : INTNO_EXTI15_10 = 40, ISER[1] bit 8 (40-32)
+ *   TIM4 : INTNO_TIM4 = 30, ISER[0] bit 30
  */
 void init_interrupt(void)
 {
@@ -66,11 +65,6 @@ void init_interrupt(void)
     REG(TADR_NVIC_BASE + TOFF_NVIC_ISER) = (1 << INTNO_TIM4);
     /* TIM4 割込み優先度（優先度14 = 0xE0: 上位4ビットに格納） */
     *(volatile unsigned char *)(TADR_NVIC_BASE + TOFF_NVIC_IP + INTNO_TIM4) = 0xE0;
-
-    /* EXTI15_10 割込み有効化 (ISER[1] bit 8) */
-    REG(TADR_NVIC_BASE + TOFF_NVIC_ISER + 4) = (1 << (INTNO_EXTI15_10 - 32));
-    /* EXTI15_10 割込み優先度 */
-    *(volatile unsigned char *)(TADR_NVIC_BASE + TOFF_NVIC_IP + INTNO_EXTI15_10) = 0x00;
 
     /* グローバル割込み許可 */
     asm volatile("cpsie i");
@@ -227,12 +221,7 @@ unsigned char get_sw1_state(void)
 /*
  * init_push: プッシュスイッチ初期化関数
  * GPIOA のクロックを有効化し，PUSH ピン（PA9,PA10）を入力モードに設定する
- * EXTI10(PUSH1) および EXTI9(PUSH2) の割込みを設定する（立ち下がりエッジ検出）
- *
- * EXTICR2（TOFF_SYSCFG_EXTICR2 = 0x0010）は EXTI8-11 を管理:
- *   EXTI9  : bits[7:4]
- *   EXTI10 : bits[11:8]
- *   GPIOA  : 0x0
+ * ポーリングで状態を読み取る（割込みは使用しない）
  */
 void init_push(void)
 {
@@ -250,24 +239,6 @@ void init_push(void)
     tmpreg = REG(TADR_GPIOA_BASE + TOFF_GPIO_PUPDR);
     tmpreg &= ~((0x3UL << (PUSH1_PIN*2)) | (0x3UL << (PUSH2_PIN*2)));
     REG(TADR_GPIOA_BASE + TOFF_GPIO_PUPDR) = tmpreg;
-
-    /* SYSCFG クロック有効化（EXTI 設定のため） */
-    REG(TADR_RCC_BASE + TOFF_RCC_APB2ENR) |= RCC_APB2ENR_SYSCFGEN;
-
-    /* EXTI9(PA9), EXTI10(PA10) を GPIOA に割り当て */
-    /* EXTICR2 の EXTI9[7:4], EXTI10[11:8] をクリア（GPIOA = 0x0） */
-    tmpreg = REG(TADR_SYSCFG_BASE + TOFF_SYSCFG_EXTICR2);
-    tmpreg &= ~((0xFUL << 4) | (0xFUL << 8));
-    REG(TADR_SYSCFG_BASE + TOFF_SYSCFG_EXTICR2) = tmpreg;
-
-    /* 立ち下がりエッジトリガ有効化（ボタン押下 = 立ち下がり） */
-    REG(TADR_EXTI_BASE + TOFF_EXTI_FTSR) |= ((1UL << PUSH1_PIN) | (1UL << PUSH2_PIN));
-
-    /* 立ち上がりエッジトリガ無効化 */
-    REG(TADR_EXTI_BASE + TOFF_EXTI_RTSR) &= ~((1UL << PUSH1_PIN) | (1UL << PUSH2_PIN));
-
-    /* EXTI9, EXTI10 割込みマスク解除 */
-    REG(TADR_EXTI_BASE + TOFF_EXTI_IMR) |= ((1UL << PUSH1_PIN) | (1UL << PUSH2_PIN));
 }
 
 /*
