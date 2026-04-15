@@ -244,14 +244,17 @@ void init_push(void)
 /*
  * get_push: プッシュスイッチレジスタ取得関数
  * 戻り値: bit0=PUSH1, bit1=PUSH2 (1=ON(押されている), 0=OFF(押されていない))
+ * シュミットトリガインバータを介して接続されているため論理が反転する:
+ *   ボタン押下 → Low → インバータ → GPIO High(1) → ON
+ *   ボタン未押下 → High(プルアップ) → インバータ → GPIO Low(0) → OFF
  */
 unsigned char get_push(void)
 {
     unsigned long idr = REG(TADR_GPIOA_BASE + TOFF_GPIO_IDR);
     unsigned char push = 0;
 
-    if (!(idr & (1UL << PUSH1_PIN))) push |= 0x01;
-    if (!(idr & (1UL << PUSH2_PIN))) push |= 0x02;
+    if (idr & (1UL << PUSH1_PIN)) push |= 0x01;
+    if (idr & (1UL << PUSH2_PIN)) push |= 0x02;
 
     return push;
 }
