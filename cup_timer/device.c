@@ -64,8 +64,8 @@ void init_interrupt(void)
 {
     /* TIM4 割込み有効化 (ISER[0] bit 30) */
     REG(TADR_NVIC_BASE + TOFF_NVIC_ISER) = (1 << INTNO_TIM4);
-    /* TIM4 割込み優先度（最高優先度 = 0x00） */
-    *(volatile unsigned char *)(TADR_NVIC_BASE + TOFF_NVIC_IP + INTNO_TIM4) = 0x00;
+    /* TIM4 割込み優先度（優先度14 = 0xE0: 上位4ビットに格納） */
+    *(volatile unsigned char *)(TADR_NVIC_BASE + TOFF_NVIC_IP + INTNO_TIM4) = 0xE0;
 
     /* EXTI15_10 割込み有効化 (ISER[1] bit 8) */
     REG(TADR_NVIC_BASE + TOFF_NVIC_ISER + 4) = (1 << (INTNO_EXTI15_10 - 32));
