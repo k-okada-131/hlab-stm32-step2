@@ -29,6 +29,7 @@ Datasheet-STM32F401cb.pdfとReference-Manual-RM0368-STM32F401xbc.pdfを参照す
 ## 接続したボードの情報
 ### LED点灯回路
 - ブレッドボード上でプルアップされている
+- シュミットトリガインバータを介して接続されている
 - GPIOに接続
     - LED1 : PA8 : port Aのビット8
     - LED2 : PA7 : port Aのビット7
@@ -46,12 +47,10 @@ Datasheet-STM32F401cb.pdfとReference-Manual-RM0368-STM32F401xbc.pdfを参照す
 ### プッシュスイッチ回路
 - コンデンサによるチャタリング除去回路
 - ブレッドボード上でプルアップされている
+- シュミットトリガインバータを介して接続されている
 - GPIOに接続
     - PUSH1 : PA10 : port Aのビット10
     - PUSH2 : PA9  : port Aのビット9 
-- 割込み入力
-    - PA10 : 外部割り込みEXTI10に接続 : ベクタテーブルはEXT15_10
-    - PA9   : 外部割込みEXTI9に接続	：ベクタテーブルはEXT9_5
 
 ## デバイスドライバの汎用関数
 - 割込み初期化関数
